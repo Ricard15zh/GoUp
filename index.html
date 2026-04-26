@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Running App - Completo</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121212; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+
+        .app-container {
+            width: 360px; height: 640px; background-color: #000;
+            position: relative; overflow: hidden; border: 1px solid #333;
+            display: flex; flex-direction: column;
+        }
+
+        .screen { display: none; flex-direction: column; padding: 20px; height: calc(100% - 75px); overflow-y: auto; }
+        .active-screen { display: flex; }
+
+        /* --- UI GERAL --- */
+        .back-btn { font-size: 30px; cursor: pointer; margin-bottom: 15px; width: fit-content; }
+        .screen-title { text-align: center; font-size: 24px; margin-bottom: 10px; font-weight: bold; }
+
+        /* --- TELA HOME --- */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .home-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .h-metric-card { background-color: #1c1c1c; padding: 15px; border-radius: 18px; }
+        .btn-routes { background-color: #555; color: white; border: none; padding: 15px; border-radius: 30px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; cursor: pointer; }
+        .btn-start { background-color: #0a3d0a; color: white; border: none; padding: 18px; border-radius: 30px; font-size: 20px; font-weight: bold; width: 100%; cursor: pointer; transition: background 0.3s; margin-bottom: 10px; }
+        .btn-running { background-color: #8b0000; } 
+        .btn-finish { background-color: #333; color: white; border: 1px solid #555; padding: 15px; border-radius: 30px; font-size: 16px; font-weight: bold; width: 100%; cursor: pointer; display: none; margin-bottom: 10px; }
+
+        /* CARD DE META NA HOME */
+        .home-goal-card {
+            background-color: #112211;
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-top: 10px;
+            border: 1px solid #1a331a;
+        }
+        .mini-progress-ring {
+            width: 70px; height: 70px;
+            border-radius: 50%;
+            background: conic-gradient(#39ff14 33%, #2d4a2d 0);
+            display: flex; justify-content: center; align-items: center;
+            position: relative;
+        }
+        .mini-progress-ring::after {
+            content: "";
+            position: absolute;
+            width: 58px; height: 58px;
+            background-color: #112211;
+            border-radius: 50%;
+        }
+        .mini-progress-text { position: relative; z-index: 1; font-size: 12px; text-align: center; font-weight: bold; }
+        .home-goal-info h4 { font-size: 14px; color: #fff; margin-bottom: 4px; }
+        .home-goal-info p { font-size: 11px; color: #aaa; font-style: italic; }
+
+        /* --- TELA METAS --- */
+        .goal-card { border-radius: 25px; overflow: hidden; background-color: #1a2e1a; margin-bottom: 20px; text-align: center; }
+        .goal-illustration { width: 100%; height: 160px; object-fit: cover; }
+        .progress-ring { width: 130px; height: 130px; border: 8px solid #2d4a2d; border-top: 8px solid #39ff14; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; transform: rotate(45deg); margin: 20px auto; }
+        .progress-text { transform: rotate(-45deg); }
+
+        /* --- TELAS ESTATÍSTICAS --- */
+        .stats-buttons { display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        .btn-stats-menu { background-color: #0a3d0a; color: white; border: none; padding: 18px; border-radius: 15px; font-size: 18px; cursor: pointer; text-align: center; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .small-card { background-color: #0a3d0a; padding: 15px; border-radius: 15px; min-height: 80px; }
+        .small-card span { font-size: 12px; display: block; margin-bottom: 10px; color: #eee; }
+
+        /* --- GRÁFICOS --- */
+        .chart-wrapper { padding-left: 35px; padding-right: 10px; margin-bottom: 20px; }
+        .chart-container { width: 100%; height: 180px; border-left: 1px solid #555; border-bottom: 1px solid #555; position: relative; display: flex; flex-direction: column; justify-content: space-between; }
+        .chart-row { width: 100%; height: 1px; background-color: #333; position: relative; }
+        .chart-label-y { position: absolute; left: -38px; font-size: 10px; color: #aaa; top: -5px; width: 35px; text-align: right; }
+        .chart-labels-x { display: flex; justify-content: space-around; margin-top: 8px; font-size: 11px; color: #aaa; }
+
+        /* --- TELA PRÊMIOS --- */
+        .reward-card { background-color: #0a3d0a; border-radius: 20px; padding: 15px; margin-bottom: 15px; display: flex; gap: 15px; align-items: center; border: 2px solid transparent; cursor: pointer; transition: 0.3s; }
+        .reward-card.highlight { border-color: #ffd700; box-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
+        .reward-icon { font-size: 45px; color: #fff; }
+        .reward-content h4 { font-size: 15px; margin-bottom: 4px; }
+        .reward-content p { font-size: 11px; color: #ddd; line-height: 1.3; }
+
+        /* --- TELA PERFIL --- */
+        .profile-header { display: flex; flex-direction: column; align-items: center; margin-top: 10px; margin-bottom: 20px; }
+        .profile-avatar-circle { width: 130px; height: 130px; border-radius: 50%; border: 4px solid #1a1a1a; position: relative; display: flex; justify-content: center; align-items: center; box-shadow: 0 0 20px rgba(57, 255, 20, 0.4); background-color: #222; }
+        .profile-avatar-circle i.main-avatar { font-size: 80px; color: #ccc; }
+        .camera-icon { position: absolute; bottom: 5px; right: 5px; background: #fff; color: #000; border-radius: 50%; padding: 4px; font-size: 18px; border: 2px solid #000; }
+        .profile-name-id { font-size: 22px; font-weight: bold; margin: 15px 0; color: #fff; }
+        .btn-add-friends-outline { background: transparent; border: 2px solid #39ff14; color: #fff; padding: 8px 25px; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .activity-summary-card { background-color: #1c1c1c; border-radius: 20px; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #333; }
+        .activity-summary-card h3 { width: 100%; grid-column: span 2; text-align: center; margin-bottom: 20px; font-size: 18px; color: #fff; }
+        .summary-box { padding: 15px; display: flex; flex-direction: column; align-items: center; border: 0.2px solid #333; }
+        .badge-coin { width: 40px; height: 40px; background: radial-gradient(circle, #ffd700, #b8860b); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #fff; font-weight: bold; font-size: 20px; margin-bottom: 5px; }
+        .streak-active-pill { background-color: #2eb82e; color: #fff; font-size: 10px; padding: 2px 10px; border-radius: 5px; margin: 5px 0; }
+        .summary-label { font-size: 11px; color: #aaa; text-align: center; }
+
+        /* --- BARRA DE NAVEGAÇÃO --- */
+        nav { position: absolute; bottom: 0; width: 100%; height: 75px; background-color: #000; display: flex; justify-content: space-around; align-items: center; padding-bottom: 10px; border-top: 1px solid #222; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: #fff; font-size: 10px; cursor: pointer; width: 60px; z-index: 2; }
+        .nav-item i { font-size: 28px; margin-bottom: 2px; }
+        .nav-active-bg { position: absolute; background-color: #444; width: 55px; height: 55px; border-radius: 20px; z-index: 1; transition: 0.3s; }
+        /* --- ADICIONE AQUI NO FINAL DO STYLE --- */
+button:active {
+    transform: scale(0.95); /* Faz o botão "afundar" ao clicar */
+    transition: 0.1s;
+}
+
+.timer-active {
+    color: #39ff14 !important; /* Deixa o tempo verde neon */
+    text-shadow: 0 0 12px rgba(57, 255, 20, 0.6); /* Dá o efeito de brilho */
+    transition: 0.3s;
+}
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="home-screen" class="screen active-screen">
+            <header>
+                <h1>Corrida</h1>
+                <div style="display:flex; gap:15px"><i class="material-icons">directions_run</i><i class="material-icons">notifications</i><i class="material-icons">settings</i></div>
+            </header>
+            <div class="home-metrics">
+                <div class="h-metric-card"><small style="color:#aaa">Duração</small><br><strong id="timer-display">00:00:00</strong></div>
+                <div class="h-metric-card"><small style="color:#aaa">Distância</small><br><strong>0,00 km</strong></div>
+                <div class="h-metric-card"><small style="color:#aaa">Calorias</small><br><strong>0 Kcal</strong></div>
+                <div class="h-metric-card"><small style="color:#aaa">Passos</small><br><strong>0 ps...</strong></div>
+            </div>
+            <button class="btn-routes"><i class="material-icons">location_on</i> Rotas de Corrida</button>
+            <button id="start-btn" class="btn-start" onclick="toggleTimer()">Iniciar</button>
+            <button id="finish-btn" class="btn-finish" onclick="finishSession()">Finalizar</button>
+
+            <div class="home-goal-card">
+                <div class="mini-progress-ring">
+                    <div class="mini-progress-text">1km<br><span style="font-size:8px">/ 3km</span></div>
+                </div>
+                <div class="home-goal-info">
+                    <h4>Meta Diária</h4>
+                    <p>Restam apenas 2 km!</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="stats-screen" class="screen">
+            <i class="material-icons back-btn" onclick="goTo('home', 12)">arrow_back</i>
+            <div class="stats-buttons">
+                <button class="btn-stats-menu" onclick="showSub('stats-monthly')">Mensal</button>
+                <button class="btn-stats-menu" onclick="showSub('stats-weekly')">Semanal</button>
+                <button class="btn-stats-menu" onclick="showSub('stats-daily')">Diário</button>
+            </div>
+            <div class="stats-grid">
+                <div class="small-card"><span>Atividades totais</span><h3>0</h3></div>
+                <div class="small-card"><span>Mês anterior</span><h3>-</h3></div>
+                <div class="small-card"><span>Minutos ativos</span><h3>0</h3></div>
+            </div>
+        </div>
+
+        <div id="stats-detail-screen" class="screen">
+            <i class="material-icons back-btn" onclick="showSub('stats-screen')">arrow_back</i>
+            <h2 id="detail-title" class="screen-title">Mensal</h2>
+            <div class="chart-wrapper">
+                <div class="chart-container">
+                    <div class="chart-row"><span class="chart-label-y">4 hrs</span></div>
+                    <div class="chart-row"><span class="chart-label-y">3 hrs</span></div>
+                    <div class="chart-row"><span class="chart-label-y">2 hrs</span></div>
+                    <div class="chart-row"><span class="chart-label-y">1 hrs</span></div>
+                    <div class="chart-row" style="background:transparent"><span class="chart-label-y">0 hrs</span></div>
+                </div>
+                <div id="detail-labels-x" class="chart-labels-x"></div>
+            </div>
+            <div class="stats-grid">
+                <div class="small-card"><span>Atividades totais</span><h3>0</h3></div>
+                <div class="small-card"><span id="compare-label">Mês anterior</span><h3>-</h3></div>
+                <div class="small-card"><span>Minutos ativos</span><h3>0</h3></div>
+            </div>
+        </div>
+
+        <div id="metas-screen" class="screen">
+            <i class="material-icons back-btn" onclick="goTo('home', 12)">arrow_back</i>
+            <div class="goal-card">
+                <div style="padding:20px">
+                    <div class="progress-ring"><div class="progress-text"><h2>1 km</h2><p>/ 3 km Meta</p></div></div>
+                    <p style="font-style:italic">Restam apenas 2 km!</p>
+                </div>
+            </div>
+            <button style="background-color:#00c853; color:white; border:none; padding:15px; border-radius:40px; font-weight:bold; width:100%">Add Metas</button>
+        </div>
+
+        <div id="rewards-screen" class="screen">
+            <i class="material-icons back-btn" onclick="goTo('home', 12)">arrow_back</i>
+            <h2 style="margin-bottom:20px">Ofertas especiais</h2>
+            <div class="reward-card highlight" onclick="selectReward(this)">
+                <i class="material-icons reward-icon">fitness_center</i>
+                <div class="reward-content">
+                    <h4>Recompensa de Performance</h4>
+                    <p>Parabéns! Por bater a sua meta, você ganhou um voucher Total Pass de 7 dias.</p>
+                </div>
+            </div>
+            <div class="reward-card" onclick="selectReward(this)">
+                <i class="material-icons reward-icon">emoji_events</i>
+                <div class="reward-content">
+                    <h4>Recompensa de pódio</h4>
+                    <p>Você ganhou um mês da versão premium de graça por ter ficado no top 10.</p>
+                </div>
+            </div>
+            <div class="reward-card" onclick="selectReward(this)">
+                <i class="material-icons reward-icon">handshake</i>
+                <div class="reward-content">
+                    <h4>Recompensa de fidelidade</h4>
+                    <p>Um mês premium e 70% de desconto por sua fidelidade de 1 ano.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="profile-screen" class="screen">
+            <div class="profile-header">
+                <div class="profile-avatar-circle">
+                    <i class="material-icons main-avatar">person</i>
+                    <i class="material-icons camera-icon">add_a_photo</i>
+                </div>
+                <div class="profile-name-id">usuário_244</div>
+                <button class="btn-add-friends-outline">+ Adicionar Amigos</button>
+            </div>
+            <div class="activity-summary-card">
+                <h3>Resumo de Atividade</h3>
+                <div class="summary-box" style="border-left:none; border-top:none;"><span class="summary-label">Nível</span><div class="badge-coin">5</div><span class="summary-label" style="font-weight:bold; color:#fff">Iniciante+</span></div>
+                <div class="summary-box" style="border-right:none; border-top:none;"><span class="summary-label">Sequência</span><strong style="font-size:18px">14 dias</strong><span class="streak-active-pill">Ativa</span></div>
+                <div class="summary-box" style="border-left:none; border-bottom:none;"><i class="material-icons">directions_run</i><strong style="font-size:18px">42.50 km</strong><span class="summary-label">kms</span></div>
+                <div class="summary-box" style="border-right:none; border-bottom:none;"><i class="material-icons">directions_walk</i><strong style="font-size:18px">52,800</strong><span class="summary-label">passos</span></div>
+            </div>
+        </div>
+
+        <nav>
+            <div id="nav-bg" class="nav-active-bg" style="left: 12px;"></div>
+            <div class="nav-item" onclick="goTo('home', 12)"><i class="material-icons">home</i><span>Início</span></div>
+            <div class="nav-item" onclick="goTo('metas', 82)"><i class="material-icons">track_changes</i><span>Metas</span></div>
+            <div class="nav-item" onclick="goTo('stats', 152)"><i class="material-icons">bar_chart</i><span>Estatísticas</span></div>
+            <div class="nav-item" onclick="goTo('rewards', 222)"><i class="material-icons">card_giftcard</i><span>Prêmios</span></div>
+            <div class="nav-item" onclick="goTo('profile', 292)"><i class="material-icons">person</i><span>Perfil</span></div>
+        </nav>
+    </div>
+
+    <script>
+        let timerInterval;
+        let totalSeconds = 0;
+        let isRunning = false;
+
+        function toggleTimer() {
+            const btn = document.getElementById('start-btn');
+            const finishBtn = document.getElementById('finish-btn');
+            const display = document.getElementById('timer-display');
+
+            if (!isRunning) {
+                isRunning = true;
+                btn.innerText = "Pausar";
+                btn.classList.add('btn-running');
+                finishBtn.style.display = "none";
+                timerInterval = setInterval(() => {
+                    totalSeconds++;
+                    let h = Math.floor(totalSeconds / 3600);
+                    let m = Math.floor((totalSeconds % 3600) / 60);
+                    let s = totalSeconds % 60;
+                    display.innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                }, 1000);
+            } else {
+                isRunning = false;
+                btn.innerText = "Retomar";
+                btn.classList.remove('btn-running');
+                finishBtn.style.display = "block";
+                clearInterval(timerInterval);
+            }
+        }
+
+        function finishSession() {
+            clearInterval(timerInterval);
+            totalSeconds = 0;
+            isRunning = false;
+            document.getElementById('timer-display').innerText = "00:00:00";
+            document.getElementById('start-btn').innerText = "Iniciar";
+            document.getElementById('start-btn').classList.remove('btn-running');
+            document.getElementById('finish-btn').style.display = "none";
+            alert("Atividade finalizada!");
+        }
+
+        function goTo(screen, pos) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            document.getElementById(screen + '-screen').classList.add('active-screen');
+            document.getElementById('nav-bg').style.left = pos + 'px';
+        }
+
+        function showSub(type) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            if(type === 'stats-screen') { document.getElementById('stats-screen').classList.add('active-screen'); return; }
+            
+            const detail = document.getElementById('stats-detail-screen');
+            const title = document.getElementById('detail-title');
+            const labelsX = document.getElementById('detail-labels-x');
+            const compareLabel = document.getElementById('compare-label');
+
+            if(type === 'stats-monthly') { title.innerText = "Mensal"; compareLabel.innerText = "Mês anterior"; labelsX.innerHTML = "<span>Jan</span><span>Fev</span><span>Mar</span><span>Abr</span><span>Mai</span><span>Jun</span>"; }
+            else if(type === 'stats-weekly') { title.innerText = "Semanal"; compareLabel.innerText = "Semana anterior"; labelsX.innerHTML = "<span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sab</span>"; }
+            else if(type === 'stats-daily') { title.innerText = "Diário"; compareLabel.innerText = "Dia anterior"; labelsX.innerHTML = ""; }
+            
+            detail.classList.add('active-screen');
+        }
+
+        function selectReward(element) {
+            document.querySelectorAll('.reward-card').forEach(c => c.classList.remove('highlight'));
+            element.classList.add('highlight');
+        }
+    </script>
+</body>
+</html>
